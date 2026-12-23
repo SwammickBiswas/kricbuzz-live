@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target":"ES2022","module":"CommonJS","moduleResolution":"node","strict":true,
+    "esModuleInterop":true,"experimentalDecorators":true,"emitDecoratorMetadata":true,
+    "types":["node"],"skipLibCheck":true,"outDir":".kafka-test"
+  },
+  "files":["kafka-smoke.ts"]
+}

@@ -1,0 +1,253 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  FAN
+  ADMIN
+}
+
+model User {
+  id        String    @id @default(uuid())
+  clerkId   String    @unique
+  email     String    @unique
+  name      String?
+  imageUrl  String?
+  role      Role      @default(FAN)
+  disabled  Boolean   @default(false)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  clerkBlocked Boolean @default(false)
+  clerkVersion BigInt  @default(0)
+
+  predictions Prediction[]
+  messages    ChatMessage[]
+  questions   MatchQuestion[]
+
+  @@map("users")
+}
+
+model Match {
+  id           String       @id
+  lastSeq      Int          @default(0)
+  currentCycle Int          @default(1)
+  snapshot     Json?
+  cycles       MatchCycle[]
+  simulation   Simulation?
+}
+
+enum Phase {
+  LIVE
+  BREAK
+  FINISHED
+}
+
+model MatchCycle {
+  matchId    String
+  cycle      Int
+  match      Match           @relation(fields: [matchId], references: [id])
+  teamA      String
+  teamB      String
+  oversLimit Int             @default(20)
+  phase      Phase           @default(LIVE)
+  startedAt  DateTime        @default(now())
+  endedAt    DateTime?
+  result     String?
+  innings    Innings[]
+  messages   ChatMessage[]
+  questions  MatchQuestion[]
+
+  @@id([matchId, cycle])
+}
+
+model Innings {
+  matchId     String
+  cycle       Int
+  number      Int
+  game        MatchCycle @relation(fields: [matchId, cycle], references: [matchId, cycle])
+  battingTeam String
+  target      Int?
+  runs        Int        @default(0)
+  wickets     Int        @default(0)
+  legalBalls  Int        @default(0)
+  summary     Json?
+  endedAt     DateTime?
+  overs       Over[]
+
+  @@id([matchId, cycle, number])
+}
+
+enum OverState {
+  OPEN
+  LOCKED
+  COMPLETE
+  ABANDONED
+}
+
+model Over {
+  matchId            String
+  cycle              Int
+  innings            Int
+  number             Int
+  parent             Innings      @relation(fields: [matchId, cycle, innings], references: [matchId, cycle, number])
+  state              OverState    @default(OPEN)
+  runs               Int          @default(0)
+  legalBalls         Int          @default(0)
+  predictionClosesAt DateTime?    @db.Timestamptz(3)
+  lockedAt           DateTime?
+  endedAt            DateTime?
+  balls              Ball[]
+  predictions        Prediction[]
+
+  @@id([matchId, cycle, innings, number])
+}
+
+model Player {
+  id          String @id @default(uuid())
+  name        String
+  team        String
+  batting     Ball[] @relation("Striker")
+  bowling     Ball[] @relation("Bowler")
+  nonStriking Ball[] @relation("Partner")
+  dismissed   Ball[] @relation("Out")
+}
+
+enum Dismissal {
+  BOWLED
+  CAUGHT
+  LBW
+  RUN_OUT
+  STUMPED
+  HIT_WICKET
+}
+
+model Ball {
+  matchId     String
+  seq         Int
+  cycle       Int
+  innings     Int
+  over        Int
+  parent      Over       @relation(fields: [matchId, cycle, innings, over], references: [matchId, cycle, innings, number])
+  strikerId   String
+  bowlerId    String
+  partnerId   String
+  dismissedId String?
+  striker     Player     @relation("Striker", fields: [strikerId], references: [id])
+  partner     Player     @relation("Partner", fields: [partnerId], references: [id])
+  bowler      Player     @relation("Bowler", fields: [bowlerId], references: [id])
+  dismissed   Player?    @relation("Out", fields: [dismissedId], references: [id])
+  dismissal   Dismissal?
+  batRuns     Int        @default(0)
+  wides       Int        @default(0)
+  noBalls     Int        @default(0)
+  byes        Int        @default(0)
+  legByes     Int        @default(0)
+  scoreAfter  Json
+  commentary  String?
+  createdAt   DateTime   @default(now())
+
+  @@id([matchId, seq])
+  @@index([matchId, cycle, innings, over, seq])
+}
+
+enum Bucket {
+  LOW    @map("0-5")
+  MEDIUM @map("6-10")
+  HIGH   @map("11+")
+}
+
+model Prediction {
+  matchId   String
+  cycle     Int
+  innings   Int
+  over      Int
+  userId    String
+  parent    Over      @relation(fields: [matchId, cycle, innings, over], references: [matchId, cycle, innings, number])
+  user      User      @relation(fields: [userId], references: [id])
+  bucket    Bucket
+  points    Int?
+  scoredAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  @@id([matchId, cycle, innings, over, userId])
+  @@index([matchId, cycle, userId])
+}
+
+enum Moderation {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model ChatMessage {
+  id        String     @id @default(uuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id])
+  matchId   String
+  cycle     Int
+  game      MatchCycle @relation(fields: [matchId, cycle], references: [matchId, cycle])
+  text      String
+  status    Moderation @default(PENDING)
+  createdAt DateTime   @default(now())
+
+  @@index([matchId, cycle, status, createdAt, id])
+}
+
+model MatchQuestion {
+  id        String     @id @default(uuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id])
+  matchId   String
+  cycle     Int
+  game      MatchCycle @relation(fields: [matchId, cycle], references: [matchId, cycle])
+  asOfSeq   Int
+  question  String
+  answer    String?
+  createdAt DateTime   @default(now())
+
+  @@index([matchId, cycle, userId, createdAt])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid())
+  position    BigInt    @unique @default(autoincrement())
+  topic       String
+  key         String
+  payload     Json
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  @@index([publishedAt, position])
+}
+
+model ProcessedEvent {
+  groupId     String
+  eventId     String
+  processedAt DateTime @default(now())
+
+  @@id([groupId, eventId])
+}
+
+model Simulation {
+  matchId   String   @id
+  game      Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  status    String   @default("STOPPED")
+  revision  Int      @default(0)
+  nextAt    DateTime @default(now()) @db.Timestamptz(3)
+  ballMs    Int      @default(3000)
+  windowMs  Int      @default(15000)
+  inningsMs Int      @default(30000)
+  breakMs   Int      @default(60000)
+  repeat    Boolean  @default(true)
+
+  @@index([status, nextAt])
+}
