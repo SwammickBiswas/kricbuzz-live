@@ -1,0 +1,24 @@
+import { startDelivery } from '@app/kafka';
+import type { INestApplication } from '@nestjs/common';
+const apps: INestApplication[] = [];
+let stopping = false;
+async function shutdown(code:number) {
+  if(stopping) return;
+  stopping=true;
+  setTimeout(()=>process.exit(1),20000).unref();
+  for(const app of apps.reverse()) {
+    try { await app.close(); } catch { code=1; }
+  }
+  process.exit(code);
+}
+async function run() {
+  for (const boot of boots) {
+    if(stopping) return;
+    apps.push(await boot());
+    if(apps.length===5) startDelivery();
+  }
+  console.log('All eight applications listening. RSS MiB', Math.round(process.memoryUsage().rss/1048576));
+}
+process.once('SIGTERM',()=>void shutdown(0));
+process.once('SIGINT',()=>void shutdown(0));
+void run().catch(e=>{ console.error('Demo startup failed', e?.name); void shutdown(1); });

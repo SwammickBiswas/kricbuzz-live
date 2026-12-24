@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: disposable
+      POSTGRES_DB: kb
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "kb"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+    volumes:
+      - ../libs/database/prisma/migrations/20261221074842_init/migration.sql:/docker-entrypoint-initdb.d/20261221074842_init.sql:ro
+      - ../libs/database/prisma/migrations/20261221090857_cricket_events/migration.sql:/docker-entrypoint-initdb.d/20261221090857_cricket_events.sql:ro
+      - ../libs/database/prisma/migrations/20261221140031_clerk_status/migration.sql:/docker-entrypoint-initdb.d/20261221140031_clerk_status.sql:ro
+      - ../libs/database/prisma/migrations/20261221142602_clerk_webhooks/migration.sql:/docker-entrypoint-initdb.d/20261221142602_clerk_webhooks.sql:ro
+      - ../libs/database/prisma/migrations/20261221170948_add_match_snapshot/migration.sql:/docker-entrypoint-initdb.d/20261221170948_add_match_snapshot.sql:ro
+      - ../libs/database/prisma/migrations/20261222154811_add_simulation/migration.sql:/docker-entrypoint-initdb.d/20261222154811_add_simulation.sql:ro
+      - ../libs/database/prisma/migrations/20261223120000_fan_profile/migration.sql:/docker-entrypoint-initdb.d/20261223120000_fan_profile.sql:ro
+      - ../libs/database/prisma/migrations/20261223180000_admin_activity/migration.sql:/docker-entrypoint-initdb.d/20261223180000_admin_activity.sql:ro
+  cache:
+    image: redis:7-alpine
+    tmpfs: [/data]
+  api:
+    build:
+      context: ..
+      dockerfile: render/Dockerfile
+    init: true
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 0.1
+    depends_on:
+      db: {condition: service_healthy}
+      cache: {condition: service_started}
+    environment:
+      PORT: "10000"
+      CLIENT_URL: http://localhost:3000
+      DATABASE_URL: postgresql://postgres:disposable@db:5432/kb
+      REDIS_URL: redis://cache:6379
+      MATCH_INTERNAL_KEY: local-test-only-012345678901234567890
+      CLERK_SECRET_KEY: sk_test_dummy
+      CLERK_WEBHOOK_SIGNING_SECRET: whsec_YWJjZGVmZw==
+      CLERK_PUBLISHABLE_KEY: pk_test_bG9jYWwtdGVzdC0xMjMuY2xlcmsuYWNjb3VudHMuZGV2JA==
+      AI_ENABLED: "false"

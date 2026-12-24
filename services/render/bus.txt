@@ -1,0 +1,22 @@
+type Handler = (event: Event) => Promise<void>;
+const groups = new Map<string,{names: Topic[], handle: Handler}>();
+let release!: () => void;
+const ready = new Promise<void>(resolve => { release = resolve; });
+export function startDelivery() {
+  if (groups.size !== 5) throw Error('Expected five event subscriptions');
+  release();
+}
+@Injectable()
+export class KafkaService {
+  async subscribe(group: string, names: Topic[], handle: Handler) {
+    if(groups.has(group)) throw Error('Duplicate subscription '+group);
+    groups.set(group,{names,handle});
+  }
+  async publish(input: Event) {
+    const e = envelope.parse(input);
+    await ready;
+    // Let the existing SQL outbox retry if a subscriber fails.
+    for (const {names,handle} of groups.values())
+      if(names.includes(e.topic)) await handle(structuredClone(e));
+  }
+}
