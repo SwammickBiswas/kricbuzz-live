@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
-import * as request from 'supertest';
+import request from 'supertest';
 import { SimulatorServiceModule } from './../src/simulator-service.module';
 
 describe('SimulatorServiceController (e2e)', () => {

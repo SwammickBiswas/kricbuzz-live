@@ -43,8 +43,8 @@ for (const k of [
 ])
   assert(s['match-service'].environment[k], 'Missing ' + k);
 assert(
-  fs.existsSync('../web/package-lock.json'),
-  'Restore the Next.js package-lock.json or run npm install --package-lock-only in web',
+  fs.existsSync('../web/pnpm-lock.yaml'),
+  'Missing web/pnpm-lock.yaml. Run pnpm install in web',
 );
 if (!s.web.environment.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY)
   console.warn('Clerk sign-in key missing in web/.env.local');
