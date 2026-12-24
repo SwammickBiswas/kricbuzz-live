@@ -1,4 +1,5 @@
 "use client";
+import { playerText } from "../players";
 import { useState } from "react";
 import { useRead } from "../api";
 import { Sparkles, ChevronDown } from "lucide-react";
@@ -20,7 +21,7 @@ export function Commentary({
       {feed.data?.summary?.cycle === cycle && (
         <div className="summary">
           <Sparkles />
-          {feed.data.summary.text}
+          {playerText(feed.data.summary.text)}
         </div>
       )}
       {!balls.length && (
@@ -34,13 +35,13 @@ export function Commentary({
           <Chip b={b} />
           <div>
             <b>
-              {b.bowler} to {b.batter}
+              {playerText(b.bowler)} to {playerText(b.batter)}
             </b>
             <div>
-              {feed.data?.balls?.find((x: any) => x.seq === b.seq)
+              {playerText(feed.data?.balls?.find((x: any) => x.seq === b.seq)
                 ?.commentary ||
                 b.commentary ||
-                (b.isWicket ? b.dismissal : b.runs + " runs")}
+                (b.isWicket ? b.dismissal : b.runs + " runs"))}
             </div>
           </div>
         </div>

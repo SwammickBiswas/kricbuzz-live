@@ -1,4 +1,5 @@
 "use client";
+import { playerLabel } from "../../players";
 import {useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {api,demo,useRead} from "../../api";
@@ -21,9 +22,9 @@ function Pair({m,card,history}:any){
  return <section className="panel kc-pair">
  <div className="kc-top"><strong><Activity size={18}/> On the pitch</strong>{ready&&<span>Partnership <b>{deliveries.reduce((a:number,b:any)=>a+b.runs,0)} ({deliveries.filter((b:any)=>b.isLegal!==false).length})</b></span>}</div>
  <div>{pair.map((p:any,i:number)=><article key={p.id||p.name}>
- <small>{i?"Non-striker":"Striker"}</small><strong>{p.name}</strong>
+ <small>{i?"Non-striker":"Striker"}</small><strong>{playerLabel(p)}</strong>
  <b>{p.runs} <span>({p.balls})</span></b><span>SR {p.balls?(100*p.runs/p.balls).toFixed(1):"—"}</span></article>)}
- {bowler&&<article><small>Bowler</small><strong>{bowler.name}</strong><b>{bowler.wickets}/{bowler.runs}</b><span>{bowler.overs} ov</span></article>}</div></section>
+ {bowler&&<article><small>Bowler</small><strong>{playerLabel(bowler)}</strong><b>{bowler.wickets}/{bowler.runs}</b><span>{bowler.overs} ov</span></article>}</div></section>
 }
 
 export function Arena({m,balls,tab,children}:any){

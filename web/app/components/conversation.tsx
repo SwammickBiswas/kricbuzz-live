@@ -1,4 +1,5 @@
 "use client";
+import { playerQuestion, playerText } from "../players";
 import { useContext, useState } from "react";
 import { auth, Sign } from "../providers";
 import { api, demo, useRead } from "../api";
@@ -59,8 +60,8 @@ export function Talk({ m, ai = false }: any) {
             <div key={p.id || i} className="message">
               {!ai && <span className="avatar">{p.author?.slice(0, 1)}</span>}
               <div>
-                <b>{ai ? p.question : p.author}</b>
-                <div>{ai ? p.answer : p.text}</div>
+                <b>{ai ? playerText(p.question) : p.author}</b>
+                <div>{ai ? playerText(p.answer) : p.text}</div>
               </div>
             </div>
           ))
@@ -104,7 +105,7 @@ export function Talk({ m, ai = false }: any) {
                 const r = await api(
                   path,
                   token,
-                  ai ? { question: text } : { cycle: m.cycleId, text },
+                  ai ? { question: playerQuestion(text) } : { cycle: m.cycleId, text },
                 );
                 if (r.status === "PENDING") say("Awaiting moderation");
                 await q.refetch();

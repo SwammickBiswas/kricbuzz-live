@@ -1,4 +1,5 @@
 "use client";
+import { playerLabel } from "../players";
 import { name, Empty, Flag } from "./common";
 
 export function Cards({ cards }: any) {
@@ -28,9 +29,8 @@ export function Cards({ cards }: any) {
                   {c[k].map((p: any) => (
                     <tr key={p.id || p.name}>
                       {(i
-                        ? [p.name, p.overs, p.wickets, p.runs, p.economy]
-                        : [
-                            p.name,
+                        ? [playerLabel(p), p.overs, p.wickets, p.runs, p.economy]
+                        : [playerLabel(p),
                             p.runs,
                             p.balls,
                             p.fours,
