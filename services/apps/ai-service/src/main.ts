@@ -1,4 +1,4 @@
-import { shortAnswer } from './short-answer';
+import { answerLive, isRefresh, recentScope, resolveQuestion } from './conversation';
 import 'dotenv/config';
 import { createHash } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
@@ -270,20 +270,28 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
     )
       throw new HttpException('Five questions per minute', 429);
     const q = question.trim();
+    const refresh = isRefresh(q);
+    const history = refresh
+      ? await this.db.matchQuestion.findMany(recentScope(id, uid, cycle, seq))
+      : [];
+    const topic = resolveQuestion(q, history);
+    const direct = answerLive(s, topic, refresh);
     const k =
-      'ai:v2:answer:' +
+      'ai:v3:answer:' +
       createHash('sha256')
-        .update(JSON.stringify([id, cycle, seq, uid, q, model, enabled]))
+        .update(JSON.stringify([id, cycle, seq, uid, topic, model, enabled]))
         .digest('hex');
-    const cached = await this.redis.get(k);
-    if (cached) return JSON.parse(cached) as unknown;
-    const direct = shortAnswer(s, q);
-    const result = direct ? {text: direct, source: 'local'} : await this.write(
-      'Interpret short cricket questions in the context of this match. Give a direct answer using supplied figures. If ambiguous ask one short clarifying question.',
-      s,
-      'Local score update only · ' + score(s),
-      q,
-    );
+    const cached = direct ? null : await this.redis.get(k);
+    const result = direct
+      ? { text: direct, source: 'local' }
+      : cached
+      ? {text: JSON.parse(cached).answer as string, source: 'gemini'}
+      : await this.write(
+          'Answer this cricket question using the current match snapshot. Interpret short phrasing. If unclear, ask one short clarifying question.',
+          s,
+          'Live score · ' + score(s) + '. Try Score, Need, RR, Balls left or Top scorer.',
+          topic,
+        );
     await this.db.matchQuestion.create({
       data: {
         userId: uid,
@@ -300,9 +308,9 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
       answer: result.text,
       source: result.source,
     };
-    await this.redis
-      .set(k, JSON.stringify(reply), 'EX', 30)
-      .catch(() => undefined);
+    if (!cached && result.source === 'gemini') {
+      await this.redis.set(k, JSON.stringify(reply), 'EX', 30).catch(() => undefined);
+    }
     return reply;
   }
 }
