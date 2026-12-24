@@ -126,7 +126,43 @@ export class Scheduler implements OnApplicationBootstrap, OnModuleDestroy {
     });
     if (!admin) throw new ForbiddenException();
     const { action, id, data = {} } = body;
-    if (action === 'list')
+        if (action === 'ops-summary') {
+      const days = await this.db.$queryRaw`
+        WITH dates AS (SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date - i AS day FROM generate_series(0,13) i),
+        picks AS (SELECT ("createdAt"+interval '330 minutes')::date AS day,count(*)::int AS n
+          FROM "Prediction" WHERE "createdAt">=(now() AT TIME ZONE 'UTC')-interval '15 days' GROUP BY 1),
+        chats AS (SELECT ("createdAt"+interval '330 minutes')::date AS day,count(*)::int AS n
+          FROM "ChatMessage" WHERE "createdAt">=(now() AT TIME ZONE 'UTC')-interval '15 days' GROUP BY 1)
+        SELECT to_char(d.day,'DD Mon') AS day,coalesce(p.n,0) AS picks,coalesce(c.n,0) AS messages
+        FROM dates d LEFT JOIN picks p ON d.day=p.day LEFT JOIN chats c ON d.day=c.day ORDER BY d.day`;
+      return {days,users:await this.db.user.count({where:{deletedAt:null}})};
+    }
+    if (action === 'ops-activity') {
+      return this.db.$queryRaw`SELECT event,subject,at FROM "AdminActivity" ORDER BY id DESC LIMIT 80`;
+    }
+    if (action === 'ops-users') {
+      const q=String(data?.q??'').trim().slice(0,80);
+      const skip=Number(data?.skip??0);
+      if(!Number.isSafeInteger(skip)||skip<0||skip>1000000) throw new BadRequestException();
+      const like='%'+q+'%';
+      return this.db.$queryRaw`
+        SELECT u.id,u.name,u.role,u.disabled,u."clerkBlocked",f.nickname
+        FROM users u LEFT JOIN "FanProfile" f ON u.id=f."userId"
+        WHERE u."deletedAt" IS NULL AND (u.name ILIKE ${like} OR u.id ILIKE ${like} OR f.nickname ILIKE ${like})
+        ORDER BY u."createdAt" DESC,u.id LIMIT 21 OFFSET ${skip}`;
+    }
+    if (action === 'ops-account') {
+      const target=data?.target,disabled=data?.disabled;
+      if(typeof target!=='string'||target===body.uid||typeof disabled!=='boolean') throw new BadRequestException();
+      const result=await this.db.user.updateMany({
+        where:{id:target,role:'FAN',disabled:!disabled,deletedAt:null,clerkBlocked:false},
+        data:{disabled},
+      });
+      if(!result.count) throw new ConflictException('Account is protected or changed. Refresh and try again.');
+      return {disabled};
+    }
+
+  if (action === 'list')
       return this.db.simulation.findMany({
         orderBy: { matchId: 'asc' },
         include: { game: { select: { lastSeq: true, currentCycle: true } } },

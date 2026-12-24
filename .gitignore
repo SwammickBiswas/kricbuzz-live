@@ -1,0 +1,18 @@
+# Temporary installers
+Kricbuzz-Cleanup.cjs
+Kricbuzz-Admin-Install.cjs
+services/Kricbuzz-Profile-Repair.cjs
+
+# Monitoring backups
+services/monitoring/*.bak
+
+# Generated files
+**/.next/
+**/node_modules/
+**/*.tsbuildinfo
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+Kricbuzz-Finish-Cleanup.cjs

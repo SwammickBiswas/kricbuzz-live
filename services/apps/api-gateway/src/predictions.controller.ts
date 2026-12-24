@@ -49,6 +49,16 @@ export class PredictionsController {
   ) {
     return this.call('submit', undefined, req, pick);
   }
+
+  @Get('predictions/me/profile')
+  fanProfile(@Req() req: RequestWithAccount) {
+    return this.call('fan-profile', undefined, req);
+  }
+  @Post('predictions/me/profile')
+  saveFanProfile(@Req() req: RequestWithAccount, @Body() body: unknown) {
+    return this.call('fan-save', undefined, req, body);
+  }
+
   @Get('predictions/me') history(@Req() req: RequestWithAccount) {
     return this.call('history', undefined, req);
   }

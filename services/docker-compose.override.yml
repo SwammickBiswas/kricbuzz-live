@@ -1,0 +1,127 @@
+# Merge automatically with services/docker-compose.yml
+x-env: &env
+  REDIS_URL: redis://redis:6379
+  KAFKA_BROKERS: kafka:29092
+  MATCH_SERVICE_URL: http://127.0.0.1:4002
+  SIMULATOR_SERVICE_URL: http://127.0.0.1:4003
+  AUTH_SERVICE_URL: http://127.0.0.1:4001
+  CLIENT_URL: http://localhost:3000
+  API_GATEWAY_PORT: "4000"
+  AUTH_SERVICE_PORT: "4001"
+  MATCH_SERVICE_PORT: "4002"
+  SIMULATOR_PORT: "4003"
+  REALTIME_SERVICE_PORT: "4004"
+  PREDICTION_SERVICE_PORT: "4005"
+  CHAT_SERVICE_PORT: "4006"
+  AI_SERVICE_PORT: "4007"
+  MATCH_DEMO_ENABLED: "false"
+
+x-deps: &deps
+  edge: {condition: service_started}
+  redis: {condition: service_healthy}
+  kafka: {condition: service_healthy}
+
+x-health: &health
+  test: ["CMD-SHELL", "node -e \"const s=require('net').connect(+process.env.PORT,'127.0.0.1',()=>s.end());s.on('error',()=>process.exit(1))\""]
+  interval: 10s
+  timeout: 4s
+  retries: 10
+  start_period: 30s
+
+x-app: &app
+  image: kricbuzz-backend:local
+  pull_policy: never
+  env_file: [.env]
+  network_mode: service:edge
+  depends_on: *deps
+  init: true
+  stop_grace_period: 30s
+  healthcheck: *health
+  restart: "on-failure:3"
+
+services:
+  edge:
+    image: node:22-bookworm-slim
+    command: ["node", "/edge.cjs"]
+    volumes:
+      - ./docker-dev/edge.cjs:/edge.cjs:ro
+    ports:
+      - "127.0.0.1:4000:14000"
+      - "127.0.0.1:4001:14001"
+    networks:
+      - kricbuzz-network
+    restart: "on-failure:3"
+  api-gateway:
+    <<: *app
+    command: ["node","built/api-gateway/main.js"]
+    environment: {<<: *env, PORT: "4000"}
+    depends_on:
+      <<: *deps
+      match-service: {condition: service_healthy}
+      auth-service: {condition: service_healthy}
+      realtime-service: {condition: service_healthy}
+      prediction-service: {condition: service_healthy}
+      chat-service: {condition: service_healthy}
+      ai-service: {condition: service_healthy}
+      simulator-service: {condition: service_healthy}
+  auth-service:
+    <<: *app
+    command: ["node","built/auth-service/main.js"]
+    environment: {<<: *env, PORT: "4001"}
+  match-service:
+    <<: *app
+    command: ["node","built/match-service/main.js"]
+    environment: {<<: *env, PORT: "4002"}
+    build: {context: ., dockerfile: docker-dev/backend.Dockerfile}
+  simulator-service:
+    <<: *app
+    command: ["node","built/simulator-service/main.js"]
+    environment: {<<: *env, PORT: "4003"}
+    depends_on:
+      <<: *deps
+      match-service: {condition: service_healthy}
+  realtime-service:
+    <<: *app
+    command: ["node","built/realtime-service/main.js"]
+    environment: {<<: *env, PORT: "4004"}
+    depends_on:
+      <<: *deps
+      match-service: {condition: service_healthy}
+  prediction-service:
+    <<: *app
+    command: ["node","built/prediction-service/main.js"]
+    environment: {<<: *env, PORT: "4005"}
+    depends_on:
+      <<: *deps
+      match-service: {condition: service_healthy}
+  chat-service:
+    <<: *app
+    command: ["node","built/chat-service/main.js"]
+    environment: {<<: *env, PORT: "4006"}
+    depends_on:
+      <<: *deps
+      match-service: {condition: service_healthy}
+  ai-service:
+    <<: *app
+    command: ["node","built/ai-service/main.js"]
+    environment: {<<: *env, PORT: "4007"}
+    depends_on:
+      <<: *deps
+      match-service: {condition: service_healthy}
+  web:
+    build: {context: ../web, dockerfile: Kricbuzz.Dockerfile}
+    env_file:
+      - path: ../web/.env.local
+        required: false
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
+      NEXT_PUBLIC_WS_URL: ws://localhost:4000/ws
+      NEXT_PUBLIC_PREVIEW: "false"
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api-gateway: {condition: service_healthy}
+    init: true
+    volumes:
+      - ../web/app:/app/app:ro
+      - ../web/public:/app/public:ro

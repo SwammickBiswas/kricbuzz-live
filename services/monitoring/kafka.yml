@@ -1,0 +1,6 @@
+services:
+  kb-kafka:
+    image: danielqsj/kafka-exporter:v1.12.0
+    command: ["--kafka.server=kafka:29092"]
+    restart: unless-stopped
+    networks: [default, app]

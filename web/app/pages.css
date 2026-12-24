@@ -1,0 +1,243 @@
+.welcome {
+  display: grid;
+  grid-template-columns: 56% 44%;
+  min-height: 100svh;
+  background: #f6f9f6;
+  color: #0a3029;
+}
+.pitch {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(32px, 5vw, 90px);
+  background:
+    linear-gradient(
+      180deg,
+      #001e25a3,
+      transparent 34%,
+      #021f1f70 54%,
+      #032722 99%
+    ),
+    url(/ground.webp) 68% 50% / cover;
+  color: white;
+}
+.pitch .brand {
+  font-size: 32px;
+}
+.pitch .brand img {
+  width: 43px;
+}
+.pitch h1 {
+  font: 700 clamp(88px, 8.8vw, 175px)/0.94 "Barlow Condensed";
+  letter-spacing: -0.035em;
+  margin: 18px 0 42px;
+}
+.pitch em {
+  color: var(--lime);
+  font-style: normal;
+}
+.kicker,
+.benefits,
+.benefits span,
+.register,
+.crease {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.kicker {
+  font-size: 12px;
+  letter-spacing: 2.5px;
+  font-weight: 700;
+}
+.kicker svg {
+  color: var(--lime);
+}
+.benefits {
+  gap: 22px;
+  flex-wrap: wrap;
+  font-weight: 500;
+  font-size: 13px;
+}
+.benefits svg {
+  color: var(--lime);
+}
+.door {
+  display: grid;
+  place-items: center;
+  padding: 40px;
+}
+.door > div {
+  width: min(100%, 390px);
+}
+.door h2 {
+  font-size: clamp(28px, 2.6vw, 42px);
+  letter-spacing: -1.5px;
+  line-height: 1.1;
+}
+.door p {
+  font-size: 16px;
+  color: #536863;
+  margin: 16px 0 30px;
+}
+.door .primary {
+  justify-content: center;
+  width: 100%;
+  padding: 17px;
+  font-size: 16px;
+  background: #00634d;
+  font-weight: 650;
+}
+.register {
+  justify-content: center;
+  margin-top: 22px;
+  color: #536863;
+}
+.register button {
+  color: #00634d;
+}
+.crease {
+  gap: 4px;
+  transform: skew(-14deg);
+  margin: 0 0 25px 4px;
+}
+.crease i {
+  height: 28px;
+  width: 8px;
+  border-radius: 2px;
+  background: #00634d;
+}
+.crease i:last-child {
+  background: #98db35;
+}
+.banner {
+  color: white;
+  background:
+    linear-gradient(90deg, #032722 5%, #06362bd9 38%, transparent),
+    url(/ground.webp) center 62% / cover;
+  border-radius: 20px;
+  padding: 36px;
+}
+.banner span {
+  font-weight: 650;
+  font-size: 11px;
+  color: var(--lime);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.banner h1 {
+  font-size: 44px;
+  letter-spacing: -2px;
+  margin: 8px 0;
+}
+.filters {
+  display: flex;
+  gap: 6px;
+  margin: 24px 0 18px;
+}
+.filters button {
+  padding: 9px 17px;
+  border-radius: 20px;
+}
+.filters button[aria-pressed="true"] {
+  background: #00634d;
+  color: white;
+}
+.fixtures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 18px;
+}
+.fixtures .fixture {
+  padding: 24px;
+}
+.fixtures .side {
+  font-size: 18px;
+  line-height: 2.2;
+}
+.room {
+  max-width: 960px;
+  margin: auto;
+}
+.back {
+  margin-bottom: 18px;
+  font-weight: 550;
+  color: var(--accent);
+  width: fit-content;
+}
+.room .board {
+  margin-top: 20px;
+}
+.board > .panel {
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+}
+.room .pick {
+  max-width: 550px;
+  margin: auto;
+}
+.room .hero {
+  background-position: center 62%;
+}
+.room .tabs {
+  scrollbar-width: thin;
+}
+@media (max-width: 780px) {
+  .welcome {
+    display: flex;
+    flex-direction: column;
+  }
+  .pitch {
+    min-height: 48svh;
+    padding: 26px;
+    background-position: center 55%;
+  }
+  .pitch .brand {
+    font-size: 24px;
+  }
+  .pitch .brand img {
+    width: 32px;
+  }
+  .pitch h1 {
+    font-size: clamp(66px, 10vh, 90px);
+    margin: 9px 0;
+  }
+  .benefits {
+    display: none;
+  }
+  .door {
+    padding: 34px 25px;
+    flex: 1;
+  }
+  .crease {
+    display: none;
+  }
+  .door h2 {
+    margin: 0;
+  }
+  .door p {
+    font-size: 15px;
+    margin: 12px 0 20px;
+  }
+  .filters button {
+    padding: 9px 12px;
+  }
+  .room .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    padding: 0;
+  }
+  .room .tabs a {
+    padding: 14px 0;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .banner {
+    padding: 24px;
+  }
+  .banner h1 {
+    font-size: 36px;
+  }
+}

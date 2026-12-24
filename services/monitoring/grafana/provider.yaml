@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: Kricbuzz
+    type: file
+    folder: Kricbuzz
+    options:
+      path: /etc/kricbuzz

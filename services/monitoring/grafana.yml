@@ -1,0 +1,20 @@
+services:
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    ports: ["127.0.0.1:3001:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/kb_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    secrets: [kb_password]
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/source.yaml:/etc/grafana/provisioning/datasources/kb.yaml:ro
+      - ./grafana/provider.yaml:/etc/grafana/provisioning/dashboards/kb.yaml:ro
+      - ./grafana/matches.json:/etc/kricbuzz/matches.json:ro
+secrets:
+  kb_password:
+    file: "${KB_PASSWORD_FILE}"
+volumes:
+  grafana_data:

@@ -1,0 +1,23 @@
+services:
+  kb-probe:
+    image: prom/blackbox-exporter:v0.27.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/blackbox.yml"]
+    volumes:
+      - ./blackbox.yml:/etc/blackbox.yml:ro
+    networks: [default, app]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    ports: ["127.0.0.1:9090:9090"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=7d"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - history:/prometheus
+    depends_on: [kb-probe]
+volumes:
+  history:
+networks:
+  app:
+    external: true
+    name: "kricbuzz_kricbuzz-network"

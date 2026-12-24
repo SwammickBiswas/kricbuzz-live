@@ -1,0 +1,11 @@
+services:
+  kb-ws:
+    image: node:22-bookworm-slim
+    user: node
+    restart: unless-stopped
+    command: ["node","/opt/ws-exporter.cjs"]
+    environment:
+      EDGE: "http://edge:14000"
+    volumes:
+      - ./ws-exporter.cjs:/opt/ws-exporter.cjs:ro
+    networks: [default, app]

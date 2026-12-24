@@ -41,6 +41,65 @@ export class SimulationsController {
     if (!r.ok) throw new HttpException(result, r.status);
     return result;
   }
+
+  @Get('ops/summary')
+  opsSummary(@Req() req: Account) {
+    return this.call(req, 'ops-summary');
+  }
+  @Get('ops/activity')
+  opsActivity(@Req() req: Account) {
+    return this.call(req, 'ops-activity');
+  }
+  @Post('ops/users')
+  opsUsers(@Req() req: Account, @Body() data: unknown) {
+    return this.call(req, 'ops-users', undefined, data);
+  }
+  @Patch('ops/account')
+  opsAccount(@Req() req: Account, @Body() data: unknown) {
+    return this.call(req, 'ops-account', undefined, data);
+  }
+  @Get('ops/health')
+  async opsHealth(@Req() req: Account) {
+    if (req.user?.role !== 'ADMIN' || !req.user.id)
+      throw new ForbiddenException();
+    const net = await import('node:net');
+    const services = [
+      'auth',
+      'match',
+      'simulator',
+      'realtime',
+      'prediction',
+      'chat',
+      'ai',
+    ];
+    return Promise.all(
+      services.map(async (name, i) => {
+        const port = 4001 + i;
+        const host = process.env[name.toUpperCase() + '_SERVICE_URL'];
+        const fallback = process.env.SIMULATOR_SERVICE_URL?.includes(
+          'simulator-service',
+        )
+          ? name + '-service'
+          : '127.0.0.1';
+        const endpoint = new URL(host || 'http://' + fallback + ':' + port);
+        const up = await new Promise<boolean>((resolve) => {
+          const socket = net.createConnection({
+            host: endpoint.hostname,
+            port: Number(endpoint.port || port),
+          });
+          const finish = (ok: boolean) => {
+            socket.destroy();
+            resolve(ok);
+          };
+          socket.setTimeout(1800, () => finish(false));
+          socket.once('connect', () => finish(true));
+          socket.once('error', () => finish(false));
+        });
+        return { name, port: Number(endpoint.port || port), up };
+      }),
+    );
+  }
+
   @Get() list(@Req() req: Account) {
     return this.call(req, 'list');
   }

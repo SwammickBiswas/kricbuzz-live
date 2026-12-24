@@ -1,0 +1,10 @@
+services:
+  kb-pg:
+    build: ./pg-monitor
+    restart: unless-stopped
+    secrets: [monitor, pg_host]
+secrets:
+  pg_host:
+    file: "${KB_PG_FILE}.host"
+  monitor:
+    file: "${KB_PG_FILE}"

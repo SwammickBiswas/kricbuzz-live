@@ -1,0 +1,37 @@
+scrape_configs:
+  - job_name: kb-pg
+    scrape_interval: 60s
+    scrape_timeout: 25s
+    static_configs:
+      - targets: ["kb-pg:9187"]
+  - job_name: kb-redis
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ["kb-redis:9121"]
+  - job_name: kb-kafka
+    scrape_interval: 15s
+    scrape_timeout: 12s
+    static_configs:
+      - targets: ["kb-kafka:9308"]
+  - job_name: matches
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    metrics_path: /probe
+    params:
+      module: [matches]
+    static_configs:
+      - targets: ["http://edge:14000/api/matches"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: kb-probe:9115
+
+  - job_name: kb-websocket
+    scrape_interval: 30s
+    scrape_timeout: 15s
+    static_configs:
+      - targets: ["kb-ws:9188"]
