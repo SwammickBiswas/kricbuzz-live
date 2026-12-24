@@ -34,7 +34,39 @@ const countries: Record<string,string> = {
   afghanistan:'AFG', zimbabwe:'ZIM'
 };
 
+function bowlingAnswer(s: Snapshot, text: string): string | undefined {
+  const query = text.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+    .replace(/^(?:please |tell me |show me )/, '')
+    .replace(/ (?:right now|now|currently|please|pls)$/, '');
+  const current = /^(?:who(?:s| is)? (?:currently )?bowling(?: this over)?|who(?:s| is)? (?:the )?(?:current )?bowler|(?:current )?bowler(?: name| stats)?|bowling|who bowls this over)$/.test(query);
+  const next = /^(?:next bowler|who bowls next|who will bowl (?:the )?next over|who(?:s| is)? bowling next)$/.test(query);
+  const best = /^(?:who(?:s| is)? (?:the )?)?(?:best bowler|top bowler|leading wicket taker|most wickets)$/.test(query);
+  if (!current && !next && !best) return;
+  if (!best && s.phase !== 'LIVE')
+    return s.phase === 'BREAK' ? 'Innings break. Nobody is bowling.' : 'Match over. Nobody is bowling.';
+  const i = s.innings;
+  const order = i.bowlers as {id:string; wickets:number; balls:number; runs:number}[] | undefined;
+  if (!order?.length) return 'Bowling figures are unavailable for this innings.';
+  const figures = (p: NonNullable<typeof order>[number]) => p.id+' · '+p.wickets+'/'+p.runs+' in '+Math.floor(p.balls/6)+'.'+p.balls%6+' overs';
+  if (best) {
+    const played = order.filter(p => p.balls || p.runs || p.wickets);
+    if (!played.length) return 'No bowling figures yet.';
+    const max = Math.max(...played.map(p => p.wickets));
+    if (!max) return 'No bowler has taken a wicket this innings.';
+    return 'Most wickets this innings · '+played.filter(p => p.wickets === max).map(figures).join(', ');
+  }
+  // Same legal-ball rotation as the match service, including wides and no-balls.
+  const over = Math.floor(i.legalBalls / 6) + (next ? 1 : 0);
+  if (s.oversLimit && over >= s.oversLimit) return 'No further overs scheduled this innings.';
+  const player = order[over % order.length];
+  if (next) return player.id+' is scheduled for over '+(over+1)+' if the innings continues.';
+  return player.id+' is bowling over '+(over+1)+'. Figures: '+player.wickets+'/'+player.runs+
+    ' in '+Math.floor(player.balls/6)+'.'+player.balls%6+' overs.';
+}
+
 export function answerLive(s: Snapshot, topic: string, refresh: boolean) {
+  const bowlingReply = bowlingAnswer(s, topic);
+  if (bowlingReply) return bowlingReply;
   const q = words(topic).replace(/ (?:now|right now)$/, '');
   const i = s.innings;
   const left = Math.max(0, (s.oversLimit ?? 0) * 6 - i.legalBalls);
