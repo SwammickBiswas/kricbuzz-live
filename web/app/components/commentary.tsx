@@ -1,4 +1,5 @@
 "use client";
+import { MomentLine, useMoments } from "./Moments";
 import { deliveryLine } from "./deliveryLine";
 import { playerText } from "../players";
 import { useState } from "react";
@@ -16,13 +17,16 @@ export function Commentary({
 }) {
   const feed = useRead("/matches/" + m.id + "/ai/feed", 15000),
     cycle = m.cycleId;
+  const {recap,recapSeq}=useMoments();
+  const summary=feed.data?.summary;
+  const currentSummary=recapSeq>=0 && summary?.cycle===cycle && summary?.seq===recapSeq ? summary.text || recap : recap;
   const [more, show] = useState(false);
   return (
     <>
-      {feed.data?.summary?.cycle === cycle && (
+      {currentSummary && (
         <div className="summary">
           <Sparkles />
-          {playerText(feed.data.summary.text)}
+          {playerText(currentSummary)}
         </div>
       )}
       {!balls.length && (
@@ -41,6 +45,7 @@ export function Commentary({
             <div>
               {playerText(deliveryLine(b, feed.data?.balls?.find((x: any) => x.seq === b.seq)?.commentary || b.commentary))}
             </div>
+            <MomentLine seq={b.seq} />
           </div>
         </div>
       ))}

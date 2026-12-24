@@ -1,4 +1,5 @@
 "use client";
+import { Moments } from "../Moments";
 import { WinBar } from "../winBar";
 import { playerLabel } from "../../players";
 import {useState} from "react";
@@ -42,7 +43,7 @@ export function Arena({m,balls,tab,children}:any){
  return <div className="kc-grid"><div className="kc-left">{hero}
  <WinBar m={m} />
  {!tab&&<Pair m={m} card={card} history={gap||missing?[]:full}/>}
- {board}
+ <Moments m={m} rows={full}>{board}</Moments>
  </div><aside>
  {tab!=="predict"&&<Pick m={m}/>}
  {!tab&&( !demo&&(gap||missing||old.isError)?<button className="panel pad" onClick={()=>{if(missing&&since)setSince(Math.max(0,since-300));else void old.refetch()}}>Load complete innings history ↻</button>:<Trend m={m} rows={full}/>)}
