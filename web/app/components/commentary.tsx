@@ -1,4 +1,5 @@
 "use client";
+import { deliveryLine } from "./deliveryLine";
 import { playerText } from "../players";
 import { useState } from "react";
 import { useRead } from "../api";
@@ -38,10 +39,7 @@ export function Commentary({
               {playerText(b.bowler)} to {playerText(b.batter)}
             </b>
             <div>
-              {playerText(feed.data?.balls?.find((x: any) => x.seq === b.seq)
-                ?.commentary ||
-                b.commentary ||
-                (b.isWicket ? b.dismissal : b.runs + " runs"))}
+              {playerText(deliveryLine(b, feed.data?.balls?.find((x: any) => x.seq === b.seq)?.commentary || b.commentary))}
             </div>
           </div>
         </div>
