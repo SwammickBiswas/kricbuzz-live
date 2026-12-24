@@ -61,15 +61,15 @@
   overflow: hidden;
   background: var(--line);
 }
-.bar i {
+.bar span {
   height: 100%;
   background: var(--first);
   transition: width 0.45s ease-out;
 }
-.bar i:nth-child(2) {
+.bar span:nth-child(2) {
   background: #acb8b9;
 }
-.bar i:last-child {
+.bar span:last-child {
   background: var(--second);
 }
 .info {
@@ -109,14 +109,14 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bar i {
+  .bar span {
     transition: none;
   }
 }
 .card {
   display: block;
   padding: 20px 24px;
-  order: 1;
+  
 }
 
 .bar {
@@ -127,7 +127,7 @@
   border-radius: 100px;
 }
 
-.bar i {
+.bar span {
   display: block;
   height: 100%;
   border-radius: 0;
@@ -150,7 +150,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar i {
+  .bar span {
     transition: none;
   }
 }
