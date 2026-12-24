@@ -1,3 +1,4 @@
+import { shortAnswer } from './short-answer';
 import 'dotenv/config';
 import { createHash } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
@@ -270,14 +271,15 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
       throw new HttpException('Five questions per minute', 429);
     const q = question.trim();
     const k =
-      'ai:v1:answer:' +
+      'ai:v2:answer:' +
       createHash('sha256')
         .update(JSON.stringify([id, cycle, seq, uid, q, model, enabled]))
         .digest('hex');
     const cached = await this.redis.get(k);
     if (cached) return JSON.parse(cached) as unknown;
-    const result = await this.write(
-      'Answer this question about the current match, using player figures where relevant',
+    const direct = shortAnswer(s, q);
+    const result = direct ? {text: direct, source: 'local'} : await this.write(
+      'Interpret short cricket questions in the context of this match. Give a direct answer using supplied figures. If ambiguous ask one short clarifying question.',
       s,
       'Local score update only · ' + score(s),
       q,
