@@ -154,3 +154,13 @@
     transition: none;
   }
 }
+
+.card {
+  order: 0;
+}
+
+@media (max-width: 960px) {
+  .card {
+    order: 1;
+  }
+}
