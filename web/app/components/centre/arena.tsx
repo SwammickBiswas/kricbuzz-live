@@ -1,4 +1,5 @@
 "use client";
+import { WinBar } from "../winBar";
 import { playerLabel } from "../../players";
 import {useState} from "react";
 import {useQuery} from "@tanstack/react-query";
@@ -39,6 +40,7 @@ export function Arena({m,balls,tab,children}:any){
  const card=cards?.find((c:any)=>c.battingTeam===m.battingTeam);
  const [hero,board]=children;
  return <div className="kc-grid"><div className="kc-left">{hero}
+ <WinBar m={m} />
  {!tab&&<Pair m={m} card={card} history={gap||missing?[]:full}/>}
  {board}
  </div><aside>
