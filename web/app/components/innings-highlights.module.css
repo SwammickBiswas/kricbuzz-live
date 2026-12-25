@@ -1,0 +1,52 @@
+.card {
+  display: block;
+  margin: 14px 24px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  min-width: 0;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--accent);
+}
+.heading svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+}
+.list {
+  margin: 0;
+  padding-inline-start: 20px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.list li {
+  padding-inline-start: 4px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.list li + li {
+  margin-top: 7px;
+}
+.list li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .card {
+    margin: 12px 14px;
+    padding: 12px 14px;
+  }
+  .list {
+    padding-inline-start: 17px;
+  }
+}

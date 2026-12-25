@@ -1,4 +1,5 @@
 "use client";
+import highlightStyles from "./innings-highlights.module.css";
 import { MomentLine, useMoments } from "./Moments";
 import { deliveryLine } from "./deliveryLine";
 import { playerText } from "../players";
@@ -33,12 +34,11 @@ export function Commentary({
         feed.data.inningsSummaries.filter((report: any) =>
           report.cycle === cycle && Array.isArray(report.highlights) &&
           report.highlights.length === 3).map((report: any) => (
-          <section key={report.seq} aria-label={"Innings " + report.innings + " highlights"}
-            style={{ padding: "14px 0", borderBottom: "1px solid var(--border, #d9e0de)" }}>
-            <b>Innings {report.innings} highlights</b>
-            <ol style={{ margin: "8px 0 0", paddingInlineStart: 22 }}>
+          <section key={report.seq} aria-label={"Innings " + report.innings + " highlights"} className={highlightStyles.card}>
+            <h3 className={highlightStyles.heading}><Sparkles aria-hidden="true" /> Innings {report.innings} highlights</h3>
+            <ol className={highlightStyles.list}>
               {report.highlights.map((highlight: string, index: number) => (
-                <li key={index} style={{ margin: "5px 0" }}>{playerText(highlight)}</li>
+                <li key={index}>{playerText(highlight)}</li>
               ))}
             </ol>
           </section>
