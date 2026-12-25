@@ -26,6 +26,7 @@ export function Feed({health=false}){
  <p>{health?"TCP connections from the gateway · every 30s":"Latest 80 changes, including automatic transitions"}</p>
  {q.isError?<p>Could not load this panel.</p>:!rows.length&&<p>{q.isLoading?"Loading…":"No recorded changes yet."}</p>}
  {!q.isError&&rows.map((r:any,i:number)=><div className="op-row op-item" key={i}>
- {health?<><b>{r.name}-service · {r.port}</b><span className="op-pill" data-live={r.up}>{r.up?"Reachable":"Unreachable"}</span></>:<><div><b>{r.event}</b><small>{r.subject}</small></div><small>{new Date(r.at).toLocaleString()}</small></>}
+ {health?<><b>{r.name}-service</b><span className="op-pill" data-live={r.up}>{r.up?"Reachable":"Unreachable"}</span></>:<><div><b>{r.event}</b><small>{r.subject}</small></div><small>{new Date(r.at).toLocaleString()}</small></>}
  </div>)}</div>
 }
+
