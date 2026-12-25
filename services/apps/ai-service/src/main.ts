@@ -27,6 +27,7 @@ import { DatabaseModule, DatabaseService } from '@app/database';
 import { KafkaModule, KafkaService, relayBatch } from '@app/kafka';
 import { generate, score, line, summaries, validQuestion } from './gemini';
 import type { Ball, Game } from './gemini';
+import { groundedAnswer, refusal, deliveryChoices, inningsHighlights, selectIndex } from './grounded';
 const internal = process.env.MATCH_INTERNAL_KEY;
 const model = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -62,6 +63,7 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
     question?: string,
   ) {
     const local = { text: fallback, source: 'local' };
+    if (question !== undefined) return { text: groundedAnswer(facts, question) ?? refusal, source: 'local' };
     if (!enabled || !apiKey) return local;
     try {
       if (await this.redis.exists('ai:v1:backoff')) return local;
@@ -93,6 +95,14 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
       return local;
     }
   }
+  private async choose(task: string, choices: string[], facts: unknown, fresh: boolean) {
+    if (!choices.length) throw Error('No factual choices');
+    if (!fresh) return { index: 0, source: 'local' };
+    const selected = await this.write(task + ' Return only the 1-based option number.',
+      { deliveryFacts: facts, options: choices.map((text, index) => ({ option: index+1, text })) }, '1');
+    const index = selectIndex(selected.text, choices.length);
+    return index === undefined ? { index: 0, source: 'local' } : { index, source: selected.source };
+  }
   async onApplicationBootstrap() {
     await this.kafka.subscribe(
       'ai-broadcast-v1',
@@ -116,7 +126,6 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
       'ai-writer-v1',
       ['match.ball.created'],
       async (e) => {
-        if (Date.parse(e.createdAt) < this.since) return;
         const { state: s, event: b } = e.payload as unknown as {
           state: Game;
           event: Ball;
@@ -140,27 +149,25 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
           seq = s.seq;
         const recap = summaries(b, s);
         const fresh = Date.now() - Date.parse(e.createdAt) < 20000;
-        const [ball, report] = await Promise.all([
-          fresh && process.env.AI_EVERY_BALL === 'true'
-            ? this.write(
-                'Comment on this one delivery',
-                { delivery: b, score: score(s) },
-                line(b),
-              )
-            : Promise.resolve({ text: line(b), source: 'local' }),
-          fresh && recap
-            ? this.write(
-                'Summarize completed over, innings or match and highlight a player if supported',
-                { recap, state: s },
-                recap,
-              )
-            : Promise.resolve({ text: recap, source: 'local' }),
+        const choices = deliveryChoices(b);
+        const reports = inningsHighlights(b, s);
+        const [ballChoice, reportChoice] = await Promise.all([
+          this.choose('Select the best factual commentary for this single delivery.', choices, b,
+            fresh && process.env.AI_EVERY_BALL === 'true'),
+          reports.length
+            ? this.choose('Select the most useful set of three factual innings highlights.',
+                reports.map(items => items.join(' | ')), { innings: b.innings }, fresh)
+            : Promise.resolve({ index: 0, source: 'local' }),
         ]);
-        const frames = [
+        const ball = { text: choices[ballChoice.index], source: ballChoice.source };
+        const highlights = reports[reportChoice.index] ?? [];
+        const frames: Array<Frame & { innings?: number; inningsComplete?: boolean; highlights?: string[] }> = [
           { type: 'ai.commentary', matchId, cycle, seq, ...ball },
         ];
         if (recap)
-          frames.push({ type: 'ai.summary', matchId, cycle, seq, ...report });
+          frames.push({ type: 'ai.summary', matchId, cycle, seq,
+            text: recap, source: reportChoice.source, innings: b.innings,
+            inningsComplete: b.inningsComplete, highlights });
         await this.db.$transaction(async (tx) => {
           const saved = await tx.ball.updateMany({
             where: { matchId, seq, commentary: null },
@@ -228,7 +235,7 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
       const cache = 'ai:v1:feed:' + id + ':' + cycle + ':' + seq;
       const hit = await this.redis.get(cache).catch(() => null);
       if (hit) return JSON.parse(hit) as unknown;
-      const [balls, last] = await Promise.all([
+      const [balls, last, inningsReports] = await Promise.all([
         this.db.ball.findMany({
           where: { matchId: id, cycle, commentary: { not: null } },
           select: { seq: true, over: true, innings: true, commentary: true },
@@ -244,6 +251,15 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
           orderBy: { position: 'desc' },
           select: { payload: true },
         }),
+        this.db.outboxEvent.findMany({
+          where: { key: id, topic: summary, AND: [
+            { payload: { path: ['cycle'], equals: cycle } },
+            { payload: { path: ['inningsComplete'], equals: true } },
+          ] },
+          orderBy: { position: 'desc' },
+          take: 2,
+          select: { payload: true },
+        }),
       ]);
       const result = {
         matchId: id,
@@ -252,6 +268,7 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
         score: score(s),
         balls,
         summary: last?.payload ?? null,
+        inningsSummaries: inningsReports.map(row => row.payload).reverse(),
         configured: enabled,
         model: enabled ? model : null,
       };
@@ -282,7 +299,7 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
     const topic = resolveQuestion(q, history);
     const direct = answerLive(s, topic, refresh);
     const k =
-      'ai:v3:answer:' +
+      'ai:v4:grounded-answer:' +
       createHash('sha256')
         .update(JSON.stringify([id, cycle, seq, uid, topic, model, enabled]))
         .digest('hex');

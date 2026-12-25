@@ -69,7 +69,7 @@ The diagram shows logical responsibilities. The local edge proxy forwards TCP tr
 | `simulator-service`  | Fixture creation, timing, lifecycle controls and scheduling deliveries.                     |
 | `realtime-service`   | WebSocket rooms, ordered delivery updates, reconnect and replay support.                    |
 | `prediction-service` | Prediction windows, deadline enforcement, settlement and ranking calculations.              |
-| `chat-service`       | Chat messages, moderation and approved-message events.                                      |
+| `chat-service`       | Chat messages, Gemini-assisted moderation (HTTP 422 for rejected abuse) and approved-message events.                                      |
 | `ai-service`         | Match context, commentary, summaries, Gemini integration and local fallback.                |
 
 Internal ports are implementation details managed through environment variables and Docker configuration. The admin connectivity panel presents service names and reachability without displaying these ports.
@@ -418,3 +418,7 @@ TCP reachability confirms that a listener accepts a connection. It does not prov
 Kricbuzz brings together simulation, realtime communication, asynchronous events, durable persistence, authentication, analytics, AI integration and cost-aware deployment in one product. The project is designed for practical exploration of service boundaries, event consistency, failure recovery and the trade-offs between local infrastructure and a constrained hosted environment.
 
 The simulation, AI output and prediction points are intended for learning and entertainment.
+
+### Chat AI moderation configuration
+
+Set `CHAT_AI_MODERATION_ENABLED=true` and the backend-only `GEMINI_API_KEY` for Gemini moderation. `CHAT_MODERATION_MODEL` optionally overrides the shared Gemini model; `CHAT_MODERATION_DAILY_LIMIT` (default 100) caps moderation API attempts separately from analyst usage. Abuse rejected by the local high-confidence check or the AI classifier returns HTTP 422 and is not inserted. Only an approved message is broadcast automatically. Missing configuration, quota exhaustion, uncertain results or provider failures send messages to the private moderator queue. Chat text may be sent to Google Gemini; do not submit personal details.

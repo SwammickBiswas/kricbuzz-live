@@ -29,6 +29,20 @@ export function Commentary({
           {playerText(currentSummary)}
         </div>
       )}
+      {Array.isArray(feed.data?.inningsSummaries) &&
+        feed.data.inningsSummaries.filter((report: any) =>
+          report.cycle === cycle && Array.isArray(report.highlights) &&
+          report.highlights.length === 3).map((report: any) => (
+          <section key={report.seq} aria-label={"Innings " + report.innings + " highlights"}
+            style={{ padding: "14px 0", borderBottom: "1px solid var(--border, #d9e0de)" }}>
+            <b>Innings {report.innings} highlights</b>
+            <ol style={{ margin: "8px 0 0", paddingInlineStart: 22 }}>
+              {report.highlights.map((highlight: string, index: number) => (
+                <li key={index} style={{ margin: "5px 0" }}>{playerText(highlight)}</li>
+              ))}
+            </ol>
+          </section>
+        ))}
       {!balls.length && (
         <Empty
           text={error ? "Ball feed unavailable" : "Waiting for deliveries"}

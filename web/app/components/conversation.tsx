@@ -54,6 +54,7 @@ export function Talk({ m, ai = false }: any) {
             : "Questions and match stats may be sent to Google Gemini. Avoid personal details."}
         </p>
       )}
+      {!ai && !demo && <p>Messages may be checked by Google Gemini before appearing. Avoid personal details.</p>}
       <div className="messages">
         {messages.length ? (
           messages.map((p: any, i: number) => (
@@ -107,7 +108,7 @@ export function Talk({ m, ai = false }: any) {
                   token,
                   ai ? { question: playerQuestion(text) } : { cycle: m.cycleId, text },
                 );
-                if (r.status === "PENDING") say("Awaiting moderation");
+                if (r.status === "PENDING") say("Message awaiting moderator review.");
                 await q.refetch();
               }
               form.reset();

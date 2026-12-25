@@ -230,7 +230,7 @@ Questions and match context may be sent to Gemini, so users should avoid persona
 
 ### Chat and moderation
 
-The chat service validates content, enforces rate limits and checks account eligibility. Pending or rejected messages are not public. Moderators can approve, reject or remove messages; visible changes are sent through live notifications. Chat history is scoped to the current fixture cycle.
+The chat service validates content, enforces five messages per ten seconds and checks account eligibility. High-confidence abuse and Gemini BLOCK verdicts are rejected with HTTP 422 before insertion. A valid AI approval is required for automatic publication. Ambiguous, suspicious, unclassified or provider-unavailable messages remain pending for human moderation and are not public. Moderators can approve, reject or remove messages; visible changes are sent through live notifications. Chat history is scoped to the current fixture cycle.
 
 ### Authentication and authorization
 
