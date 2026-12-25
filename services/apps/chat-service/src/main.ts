@@ -20,8 +20,15 @@ import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule, DatabaseService } from '@app/database';
 import { KafkaModule, KafkaService, relayBatch } from '@app/kafka';
 import Redis from 'ioredis';
+import { VIEWERS_LUA, viewerKey } from '@app/redis/viewers';
 import * as sql from './chat';
+import { moderateChat } from './moderation';
 const key = process.env.MATCH_INTERNAL_KEY;
+const moderationKey = process.env.GEMINI_API_KEY?.trim();
+const moderationModel = process.env.CHAT_MODERATION_MODEL || process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
+const moderationEnabled = process.env.CHAT_AI_MODERATION_ENABLED !== 'false' && !!moderationKey;
+const moderationBudget = Number(process.env.CHAT_MODERATION_DAILY_LIMIT || 100);
+const moderationCounter = "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; return n";
 const approved = 'chat.message.approved';
 const deleted = 'chat.message.deleted';
 type Item = {
@@ -166,6 +173,24 @@ class Chat implements OnApplicationBootstrap, OnModuleDestroy {
           'Slow down. Five messages per 10 seconds.',
           429,
         );
+      const status = await moderateChat(text, {
+        enabled: moderationEnabled,
+        apiKey: moderationKey,
+        model: moderationModel,
+        needsReview: sql.review(text),
+        reserveBudget: async () => {
+          if (!Number.isSafeInteger(moderationBudget) || moderationBudget < 1) return false;
+          if (await this.redis.exists('chat:moderation:backoff')) return false;
+          const day = new Date().toISOString().slice(0, 10);
+          return Number(await this.redis.eval(moderationCounter, 1, 'chat:moderation:budget:' + day, '90000')) <= moderationBudget;
+        },
+        onProviderError: async () => {
+          Logger.warn('Chat AI moderation unavailable; message queued for review');
+          await this.redis.set('chat:moderation:backoff', '1', 'EX', 30);
+        },
+      });
+      if (status === 'REJECTED')
+        throw new HttpException('Message rejected by chat moderation.', 422);
       const [row] = await this.db.$queryRawUnsafe<unknown[]>(
         sql.insert,
         randomUUID(),
@@ -174,7 +199,7 @@ class Chat implements OnApplicationBootstrap, OnModuleDestroy {
         match,
         cycle,
         text,
-        sql.review(text) ? 'PENDING' : 'APPROVED',
+        status,
       );
       if (!row)
         throw new ConflictException('Cycle changed or account unavailable');
@@ -189,7 +214,7 @@ class Chat implements OnApplicationBootstrap, OnModuleDestroy {
     if (action === 'viewers')
       return {
         matchId: match,
-        viewers: Number(await this.redis.get('chat:viewers:' + match)),
+        viewers: Number(await this.redis.eval(VIEWERS_LUA, 1, viewerKey(match), '', 0)),
       };
     if (action !== 'history' || (before !== undefined && !uuid(before)))
       throw new BadRequestException();

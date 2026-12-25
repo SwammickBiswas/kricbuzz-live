@@ -24,6 +24,7 @@
     "check:predictions": "node tests/integration/check-predictions.cjs",
     "check:simulations": "node tests/integration/check-simulations.cjs",
     "check:windows": "node tests/integration/check-windows.cjs",
+    "check:ws-scale": "node tests/integration/check-ws-scale.cjs",
     "check:ws": "node tests/integration/check-ws.cjs"
   },
   "dependencies": {

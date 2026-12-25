@@ -8,6 +8,7 @@ import { HttpAdapterHost } from '@nestjs/core';
 import { request } from 'node:http';
 import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'node:stream';
+import { realtimePorts, roundRobin } from './realtime-ports';
 
 @Injectable()
 export class WsProxy
@@ -15,6 +16,7 @@ export class WsProxy
 {
   private sockets = new Set<Duplex>();
   private server!: Server;
+  private readonly selectPort = roundRobin(realtimePorts(process.env.REALTIME_SERVICE_PORTS, process.env.REALTIME_SERVICE_PORT || '4004'));
   constructor(private readonly host: HttpAdapterHost) {}
   onApplicationBootstrap() {
     this.server = this.host.httpAdapter.getHttpServer() as Server;
@@ -53,7 +55,7 @@ export class WsProxy
     this.sockets.add(socket);
     const upstream = request({
       hostname: '127.0.0.1',
-      port: Number(process.env.REALTIME_SERVICE_PORT || 4004),
+      port: this.selectPort(),
       path,
       method: 'GET',
       agent: false,

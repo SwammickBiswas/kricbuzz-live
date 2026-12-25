@@ -1,0 +1,35 @@
+# Optional local-only overlay. Keep it out of the normal single-instance deployment.
+services:
+  api-gateway:
+    environment:
+      REALTIME_SERVICE_PORTS: "4004,4008"
+    depends_on:
+      realtime-service-2:
+        condition: service_healthy
+  realtime-service-2:
+    image: kricbuzz-backend:local
+    pull_policy: never
+    env_file: [.env]
+    network_mode: service:edge
+    command: ["node", "built/realtime-service/main.js"]
+    environment:
+      REDIS_URL: redis://redis:6379
+      MATCH_SERVICE_URL: http://127.0.0.1:4002
+      REALTIME_SERVICE_PORT: "4008"
+      PORT: "4008"
+    depends_on:
+      edge:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      match-service:
+        condition: service_healthy
+    init: true
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"const s=require('net').connect(4008,'127.0.0.1',()=>s.end());s.on('error',()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+      start_period: 30s
+    restart: "on-failure:3"

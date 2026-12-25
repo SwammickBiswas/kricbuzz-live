@@ -10,6 +10,8 @@ import { HttpAdapterHost } from '@nestjs/core';
 import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'stream';
 import Redis from 'ioredis';
+import { randomUUID } from 'node:crypto';
+import { VIEWERS_LUA, viewerKey } from '@app/redis/viewers';
 import { WebSocket, WebSocketServer } from 'ws';
 
 type Ball = { type: 'ball'; matchId: string; seq: number };
@@ -52,6 +54,7 @@ export class LiveFeed
   private counts!: Redis;
   private presence?: NodeJS.Timeout;
   private lastCounts = new Map<string, number>();
+  private readonly instanceId = randomUUID();
   private broadcast(room: Room, raw: string) {
     for (const p of room.peers)
       if (p.ws.readyState === WebSocket.OPEN) {
@@ -204,18 +207,16 @@ export class LiveFeed
     this.counts.on('error', (e) => this.log.warn(e.message));
     this.presence = setInterval(() => {
       for (const [id, room] of this.rooms) {
-        const viewers = room.peers.size;
-        if (!Array.from(room.peers).some((p) => p.ready)) continue;
-        void this.counts
-          .set('chat:viewers:' + id, String(viewers), 'EX', 8)
-          .catch(() => undefined);
-        if (this.lastCounts.get(id) !== viewers) {
-          this.lastCounts.set(id, viewers);
-          this.broadcast(
-            room,
-            JSON.stringify({ type: 'chat.viewers', matchId: id, viewers }),
-          );
-        }
+        const local = Array.from(room.peers).filter(p => p.ready && p.ws.readyState === WebSocket.OPEN).length;
+        void this.counts.eval(VIEWERS_LUA, 1, viewerKey(id), this.instanceId, local)
+          .then(value => {
+            if (this.rooms.get(id) !== room) return;
+            const viewers = Number(value);
+            if (this.lastCounts.get(id) !== viewers) {
+              this.lastCounts.set(id, viewers);
+              this.broadcast(room, JSON.stringify({ type: 'chat.viewers', matchId: id, viewers }));
+            }
+          }).catch(() => undefined);
       }
     }, 2000);
     this.server = this.host.httpAdapter.getHttpServer() as Server;
@@ -286,7 +287,7 @@ export class LiveFeed
         clearTimeout(room.lock);
         this.rooms.delete(id);
         this.lastCounts.delete(id);
-        void this.counts.del('chat:viewers:' + id).catch(() => undefined);
+        void this.counts.eval(VIEWERS_LUA, 1, viewerKey(id), this.instanceId, 0).catch(() => undefined);
       }
     });
     this.schedule(room, p);
@@ -376,16 +377,20 @@ export class LiveFeed
       for (const p of batch) p.ws.close(1013, 'Replay unavailable; reconnect');
     }
   }
-  beforeApplicationShutdown() {
+  async beforeApplicationShutdown() {
     clearInterval(this.tick);
     clearInterval(this.heartbeat);
     this.server?.off('upgrade', this.upgrade);
+    clearInterval(this.presence);
+    const removals: Promise<unknown>[] = [];
     for (const room of this.rooms.values()) {
       clearTimeout(room.timer);
+      clearTimeout(room.lock);
+      if (this.counts) removals.push(this.counts.eval(VIEWERS_LUA, 1, viewerKey(room.id), this.instanceId, 0).catch(() => undefined));
       for (const p of room.peers) p.ws.terminate();
     }
     this.hub.close();
-    clearInterval(this.presence);
+    await Promise.all(removals);
     this.counts?.disconnect();
     this.sub?.disconnect();
   }
