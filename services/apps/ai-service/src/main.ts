@@ -1,4 +1,9 @@
-import { answerLive, isRefresh, recentScope, resolveQuestion } from './conversation';
+import {
+  answerLive,
+  isRefresh,
+  recentScope,
+  resolveQuestion,
+} from './conversation';
 import 'dotenv/config';
 import { createHash } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
@@ -285,13 +290,15 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
     const result = direct
       ? { text: direct, source: 'local' }
       : cached
-      ? {text: JSON.parse(cached).answer as string, source: 'gemini'}
-      : await this.write(
-          'Answer this cricket question using the current match snapshot. Interpret short phrasing. If unclear, ask one short clarifying question.',
-          s,
-          'Live score · ' + score(s) + '. Try Score, Need, RR, Balls left or Top scorer.',
-          topic,
-        );
+        ? { text: JSON.parse(cached).answer as string, source: 'gemini' }
+        : await this.write(
+            'Answer this cricket question using the current match snapshot. Interpret short phrasing. If unclear, ask one short clarifying question.',
+            s,
+            'Live score · ' +
+              score(s) +
+              '. Try Score, Need, RR, Balls left or Top scorer.',
+            topic,
+          );
     await this.db.matchQuestion.create({
       data: {
         userId: uid,
@@ -309,7 +316,9 @@ class Analyst implements OnApplicationBootstrap, OnModuleDestroy {
       source: result.source,
     };
     if (!cached && result.source === 'gemini') {
-      await this.redis.set(k, JSON.stringify(reply), 'EX', 30).catch(() => undefined);
+      await this.redis
+        .set(k, JSON.stringify(reply), 'EX', 30)
+        .catch(() => undefined);
     }
     return reply;
   }

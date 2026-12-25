@@ -1,4 +1,3 @@
-// Forward raw TCP, including WebSocket upgrades, to the shared loopback listeners.
 const net = require('node:net');
 for (const port of [4000, 4001]) {
   net

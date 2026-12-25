@@ -1,8 +1,6 @@
 import type Redis from 'ioredis';
 import type { Transition, MatchState } from './engine';
 
-// Use one Redis hash tag so multi-key operations can run on a cluster.
-// Compare decimal strings without Lua floating point rounding.
 const apply = `
 local last = redis.call("GET", KEYS[1])
 local seq = ARGV[1]

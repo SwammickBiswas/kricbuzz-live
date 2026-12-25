@@ -9,7 +9,6 @@ export interface Delivery {
   legByes?: number;
   dismissal?: Dismissal;
   out?: 'striker' | 'partner';
-  /** Exchange ends during the unfinished run, after completed runs. */
   crossed?: boolean;
 }
 const batter = (id: string) => ({

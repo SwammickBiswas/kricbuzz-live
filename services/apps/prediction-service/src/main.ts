@@ -169,33 +169,51 @@ GROUP BY p."userId" ORDER BY sum(points) DESC,p."userId" LIMIT 100`;
     if (action === 'fan-save' || action === 'fan-profile') {
       if (!userId) throw new ForbiddenException();
       if (action === 'fan-save') {
-        const form = pick as unknown as {nickname?: unknown; team?: unknown};
-        if (typeof form?.nickname !== 'string' || typeof form?.team !== 'string')
+        const form = pick as unknown as { nickname?: unknown; team?: unknown };
+        if (
+          typeof form?.nickname !== 'string' ||
+          typeof form?.team !== 'string'
+        )
           throw new BadRequestException('Invalid profile');
         const nickname = form.nickname.trim().replace(/ +/g, ' ');
         const team = form.team;
-        if ((nickname && (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]{2,23}$/.test(nickname) ||
-          /^(fan-|admin\b|moderator\b|you$)/i.test(nickname))) ||
-          (team && !'IND AUS ENG NZ SA PAK SL BAN AFG IRE ZIM'.split(' ').includes(team)))
+        if (
+          (nickname &&
+            (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]{2,23}$/.test(nickname) ||
+              /^(fan-|admin\b|moderator\b|you$)/i.test(nickname))) ||
+          (team &&
+            !'IND AUS ENG NZ SA PAK SL BAN AFG IRE ZIM'
+              .split(' ')
+              .includes(team))
+        )
           throw new BadRequestException('Choose another nickname or team');
         try {
-          await this.db.$executeRaw`INSERT INTO "FanProfile" ("userId",nickname,team)
-            VALUES (${userId},${nickname||null},${team||null})
+          await this.db
+            .$executeRaw`INSERT INTO "FanProfile" ("userId",nickname,team)
+            VALUES (${userId},${nickname || null},${team || null})
             ON CONFLICT ("userId") DO UPDATE SET nickname=excluded.nickname, team=excluded.team`;
         } catch (error) {
-          if ((error as {meta?:{code?:string}}).meta?.code === '23505')
+          if ((error as { meta?: { code?: string } }).meta?.code === '23505')
             throw new BadRequestException('Nickname already taken');
           throw error;
         }
-        return {nickname,team};
+        return { nickname, team };
       }
-      const [profile] = await this.db.$queryRaw<{nickname:string|null;team:string|null}[]>`
+      const [profile] = await this.db.$queryRaw<
+        { nickname: string | null; team: string | null }[]
+      >`
         SELECT nickname, team FROM "FanProfile" WHERE "userId"=${userId}`;
-      const activity = await this.db.$queryRaw<{day:string;count:number}[]>`
+      const activity = await this.db.$queryRaw<
+        { day: string; count: number }[]
+      >`
         SELECT to_char("createdAt" + interval '330 minutes','YYYY-MM-DD') AS day, count(*)::int AS count
         FROM "Prediction" WHERE "userId"=${userId} AND "createdAt" >= (now() AT TIME ZONE 'UTC') - interval '85 days'
         GROUP BY 1 ORDER BY 1`;
-      return {nickname:profile?.nickname||'',team:profile?.team||'',activity};
+      return {
+        nickname: profile?.nickname || '',
+        team: profile?.team || '',
+        activity,
+      };
     }
     if (action === 'submit') {
       if (!pick || !valid(pick)) throw new BadRequestException();

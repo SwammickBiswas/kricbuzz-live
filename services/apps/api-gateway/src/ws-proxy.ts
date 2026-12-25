@@ -9,8 +9,6 @@ import { request } from 'node:http';
 import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'node:stream';
 
-// Forward the original WebSocket handshake and binary stream. Never forward
-// Clerk tokens, cookies, arbitrary destinations or proxy headers.
 @Injectable()
 export class WsProxy
   implements OnApplicationBootstrap, BeforeApplicationShutdown

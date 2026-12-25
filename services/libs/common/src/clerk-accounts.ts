@@ -14,7 +14,6 @@ export interface Profile {
 @Injectable()
 export class Accounts {
   constructor(private readonly db: DatabaseService) {}
-  // Parameterized PostgreSQL upsert. Only the local database controls disabled and role.
   async save(p: Profile) {
     const email = p.email?.trim().toLowerCase() || null;
     const blocked = p.blocked || !email;
