@@ -10,7 +10,6 @@ export type ModerationOptions = {
   fetcher?: typeof fetch;
 };
 
-// High-confidence targeted abuse only. The model/human review handles context.
 export function obviousAbuse(text: string): boolean {
   return /\b(?:fuck\s+you|(?:go\s+)?kill\s+yourself|i(?:\s+will|'ll)\s+kill\s+you|you(?:\s+are|'re)\s+(?:an?\s+)?(?:idiot|moron|worthless))\b/iu.test(
     text.normalize('NFKC').replace(/\s+/gu, ' '),
@@ -28,8 +27,6 @@ export async function moderateChat(
 ): Promise<ModerationStatus> {
   if (obviousAbuse(text)) return 'REJECTED';
 
-  // A missing key, disabled classifier, or exhausted budget never approves
-  // unclassified content. Keep it private in the existing moderator queue.
   const key = options.apiKey?.trim();
   if (!options.enabled || !key || !/^[a-z0-9.-]+$/i.test(options.model))
     return 'PENDING';
@@ -51,7 +48,12 @@ export async function moderateChat(
         },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: policy }] },
-          contents: [{ role: 'user', parts: [{ text: JSON.stringify({ message: text }) }] }],
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: JSON.stringify({ message: text }) }],
+            },
+          ],
           generationConfig: { temperature: 0, maxOutputTokens: 512 },
         }),
       },
@@ -80,7 +82,8 @@ export async function moderateChat(
       .map((part) => part.text || '')
       .join('')
       .trim();
-    if (result?.finishReason !== 'STOP') throw new Error('Unusable moderation reply');
+    if (result?.finishReason !== 'STOP')
+      throw new Error('Unusable moderation reply');
 
     if (decision === 'BLOCK') return 'REJECTED';
     if (decision === 'REVIEW') return 'PENDING';
@@ -89,12 +92,9 @@ export async function moderateChat(
 
     throw new Error('Unusable moderation verdict');
   } catch {
-    // Never log message text, user ID, key or provider response.
     try {
       await options.onProviderError?.();
-    } catch {
-      // A cache outage must not cause unchecked content to become public.
-    }
+    } catch {}
     return 'PENDING';
   }
 }

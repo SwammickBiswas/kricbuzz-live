@@ -207,16 +207,23 @@ export class LiveFeed
     this.counts.on('error', (e) => this.log.warn(e.message));
     this.presence = setInterval(() => {
       for (const [id, room] of this.rooms) {
-        const local = Array.from(room.peers).filter(p => p.ready && p.ws.readyState === WebSocket.OPEN).length;
-        void this.counts.eval(VIEWERS_LUA, 1, viewerKey(id), this.instanceId, local)
-          .then(value => {
+        const local = Array.from(room.peers).filter(
+          (p) => p.ready && p.ws.readyState === WebSocket.OPEN,
+        ).length;
+        void this.counts
+          .eval(VIEWERS_LUA, 1, viewerKey(id), this.instanceId, local)
+          .then((value) => {
             if (this.rooms.get(id) !== room) return;
             const viewers = Number(value);
             if (this.lastCounts.get(id) !== viewers) {
               this.lastCounts.set(id, viewers);
-              this.broadcast(room, JSON.stringify({ type: 'chat.viewers', matchId: id, viewers }));
+              this.broadcast(
+                room,
+                JSON.stringify({ type: 'chat.viewers', matchId: id, viewers }),
+              );
             }
-          }).catch(() => undefined);
+          })
+          .catch(() => undefined);
       }
     }, 2000);
     this.server = this.host.httpAdapter.getHttpServer() as Server;
@@ -287,7 +294,9 @@ export class LiveFeed
         clearTimeout(room.lock);
         this.rooms.delete(id);
         this.lastCounts.delete(id);
-        void this.counts.eval(VIEWERS_LUA, 1, viewerKey(id), this.instanceId, 0).catch(() => undefined);
+        void this.counts
+          .eval(VIEWERS_LUA, 1, viewerKey(id), this.instanceId, 0)
+          .catch(() => undefined);
       }
     });
     this.schedule(room, p);
@@ -386,7 +395,12 @@ export class LiveFeed
     for (const room of this.rooms.values()) {
       clearTimeout(room.timer);
       clearTimeout(room.lock);
-      if (this.counts) removals.push(this.counts.eval(VIEWERS_LUA, 1, viewerKey(room.id), this.instanceId, 0).catch(() => undefined));
+      if (this.counts)
+        removals.push(
+          this.counts
+            .eval(VIEWERS_LUA, 1, viewerKey(room.id), this.instanceId, 0)
+            .catch(() => undefined),
+        );
       for (const p of room.peers) p.ws.terminate();
     }
     this.hub.close();

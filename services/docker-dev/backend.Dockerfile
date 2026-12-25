@@ -4,7 +4,6 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
-# Prisma loads its config while generating types. No live connection or real credentials required.
 RUN DATABASE_URL=postgresql://local:local@localhost:5432/local DIRECT_URL=postgresql://local:local@localhost:5432/local pnpm exec prisma generate --config prisma7.config.ts
 RUN set -eu; for app in auth-service match-service simulator-service realtime-service prediction-service chat-service ai-service api-gateway; do \
     pnpm exec nest build "$app"; \

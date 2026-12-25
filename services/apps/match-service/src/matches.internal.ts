@@ -85,7 +85,6 @@ export class InternalMatchesController {
   }
   private async state(id: string) {
     if (!/^[\w-]{1,64}$/.test(id)) throw new BadRequestException();
-    // A cache hit is usable only at the committed PostgreSQL sequence.
     const [seq, cached] = await Promise.all([
       this.head(id),
       Promise.race([

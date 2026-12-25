@@ -7,7 +7,6 @@ COPY apps ./apps
 COPY libs ./libs
 COPY nest-cli.json tsconfig*.json prisma7.config.ts ./
 COPY render/prepare.cjs render/*.txt ./render/
-# Prisma loads its config while generating types. No live connection or real credentials required.
 RUN DATABASE_URL=postgresql://local:local@localhost:5432/local DIRECT_URL=postgresql://local:local@localhost:5432/local pnpm exec prisma generate --config prisma7.config.ts
 RUN touch .demo-build && node render/prepare.cjs && rm .demo-build && pnpm exec nest build api-gateway && test -s dist/apps/api-gateway/main.js
 ENV NODE_ENV=production MATCH_DEMO_ENABLED=false
