@@ -38,7 +38,7 @@ export function badge(r: Leader) {
   if (r.rank <= 3) return "Podium";
   if (r.points >= 100) return "Centurion";
   if (r.points >= 50) return "Half-century";
-  return r.points > 0 ? "First hit" : "On the board";
+  return r.points > 0 ? "Points earned" : "On the board";
 }
 
 export function search(rows: Leader[], term: string, mine?: Leader) {

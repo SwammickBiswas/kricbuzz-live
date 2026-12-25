@@ -250,7 +250,7 @@ GROUP BY p."userId" ORDER BY sum(points) DESC,p."userId" LIMIT 100`;
     if (action === 'stats') {
       const [stats] = await this.db.$queryRaw<
         unknown[]
-      >`SELECT count(*)::int total,count(points)::int settled,count(*) FILTER(WHERE points>0)::int correct,coalesce(sum(points),0)::int points FROM "Prediction" WHERE "userId"=${userId}`;
+      >`SELECT count(*)::int total,count(points)::int settled,count(*) FILTER(WHERE points=10)::int correct,coalesce(sum(points),0)::int points FROM "Prediction" WHERE "userId"=${userId}`;
       return stats;
     }
     throw new BadRequestException();

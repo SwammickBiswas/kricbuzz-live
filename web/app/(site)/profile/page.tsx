@@ -62,8 +62,8 @@ function Profile({ person, manage }: { person: any; manage?: () => void }) {
   const id = demo ? "069b1646" : me.data?.user?.id;
   const fallback = id ? nickname("Fan-" + id.slice(0, 8)) : "Cricket fan";
   const rows: PickRow[] = demo ? preview : history.data || [];
-  const { streak, trend } = summary(rows);
-  const s = demo ? { points: 60, settled: 11, correct: 6 } : stats.data;
+  const {streak,trend,pts,hits}=summary(rows);
+  const s = demo?{points:pts,settled:trend.length,correct:hits}:stats.data;
   const rank = demo
     ? 1
     : personal(leaders.data?.leaders || [], id, s?.points)?.rank;
@@ -76,7 +76,7 @@ function Profile({ person, manage }: { person: any; manage?: () => void }) {
       "Hat-trick",
       trend.some(
         (_, i) =>
-          i >= 2 && trend.slice(i - 2, i + 1).every((v) => v.p.points! > 0),
+          i >= 2 && trend.slice(i - 2, i + 1).every(v=>v.p.points===10),
       ),
     ],
   ] as const;

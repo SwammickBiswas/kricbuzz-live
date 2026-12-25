@@ -47,3 +47,5 @@
 .pp-item>b:last-of-type{grid-area:2/2;text-align:right}.pp-item>b:last-of-type:after{content:" pts"}
 .pp-chart{font-size:16px}.pp-badges>div{padding:12px}.pp-teams{gap:6px}
 }
+
+.pp-item [data-outcome=Partial]{color:#87530a;background:#fff3d5}

@@ -29,7 +29,7 @@ function WindowRow({m,picks}:{m:Fixture;picks:PickRow[]}){
 export function Windows({matches,rows,error}:{matches:Fixture[];rows:PickRow[];error:boolean}){
  const live=matches.filter(m=>m.status==="LIVE");
  return <div className="panel pp-box"><div className="pp-line"><h3><Radio/> Live opportunities</h3><Link href="/matches">Matches ↗</Link></div>
- <p>Pick before the first ball. Earn 10 points for a hit.</p>
+ <p>Pick before the first ball. Earn 10 points for an exact pick, 3 for an adjacent range.</p>
  {error?<p>Fixtures unavailable</p>:!live.length?<p>No matches live right now.</p>:live.map(m=><WindowRow key={m.id} m={m} picks={rows}/>)}
  {demo&&<small>Preview mode</small>}</div>
 }

@@ -207,7 +207,7 @@ stateDiagram-v2
     LOCKED --> COMPLETE: Over ends
     OPEN --> ABANDONED: Over cancelled
     LOCKED --> ABANDONED: Over cancelled
-    COMPLETE --> [*]: Settle 10 or 0 points
+    COMPLETE --> [*]: Settle 10, 3 or 0 points
     ABANDONED --> [*]: Void pick
 ```
 
@@ -215,7 +215,7 @@ stateDiagram-v2
 2. A window event updates the connected fan's countdown; REST returns the current window and server time.
 3. A signed-in fan submits match ID, cycle, innings, over and bucket (`LOW`, `MEDIUM`, `HIGH`).
 4. The database checks account eligibility, current cycle, over state, deadline and uniqueness. Client timestamps cannot extend the window.
-5. The actual total for the completed over determines the result: 0–5, 6–10, or 11+ runs. Correct picks receive 10 points; wrong picks receive 0.
+5. The actual total for the completed over determines the result: 0–5, 6–10, or 11+ runs. Exact picks receive 10 points, adjacent buckets receive 3, and non-adjacent misses receive 0. Accuracy and streaks count exact picks only. Historical settled picks retain their original points.
 6. Settlement updates only previously unsettled predictions. Redis ranking caches are invalidated and clients refresh their standings.
 
 This design keeps user interaction responsive while using database state to enforce deadlines and scoring. No money is staked or paid out.

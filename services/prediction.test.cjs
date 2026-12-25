@@ -15,7 +15,7 @@ CREATE TYPE "Bucket" AS ENUM ('0-5','6-10','11+');
 CREATE TABLE "Prediction" ("matchId" text,cycle int,innings int,"over" int,"userId" text,bucket "Bucket",points int,"scoredAt" timestamp,PRIMARY KEY("matchId",cycle,innings,"over","userId"));
 CREATE TABLE "Match"(id text,"currentCycle" int,"lastSeq" int DEFAULT 5);
 CREATE TABLE users(id text,disabled boolean,"clerkBlocked" boolean,"deletedAt" timestamp);
-CREATE TABLE "Over"("matchId" text,cycle int,innings int,number int,state text,"lockedAt" timestamp,runs int,"endedAt" timestamp);
+CREATE TABLE "Over"("matchId" text,cycle int,innings int,number int,state text,"lockedAt" timestamp,runs int,"endedAt" timestamp,"predictionClosesAt" timestamptz);
 INSERT INTO "Match"(id,"currentCycle") VALUES('demo',1);
 INSERT INTO users VALUES('fan',false,false,null),('blocked',true,false,null);`);
     for (const [n, runs, bucket, points] of [
@@ -24,7 +24,12 @@ INSERT INTO users VALUES('fan',false,false,null),('blocked',true,false,null);`);
       [3, 10, '6-10', 10],
       [4, 11, '11+', 10],
       [5, 0, '11+', 0],
-      [6, 2, '0-5', null],
+      [6, 11, '0-5', 0],
+      [7, 5, '6-10', 3],
+      [8, 6, '0-5', 3],
+      [9, 10, '11+', 3],
+      [10, 11, '6-10', 3],
+      [11, 2, '0-5', null],
     ]) {
       await db.query('INSERT INTO "Over" VALUES ($1,1,1,$2,\'OPEN\',NULL,$3)', [
         'demo',

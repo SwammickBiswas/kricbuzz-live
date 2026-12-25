@@ -61,7 +61,8 @@ FROM (VALUES(1)) anchor(n) LEFT JOIN saved s ON true`;
 export const settleSql = `
 UPDATE "Prediction" p SET "scoredAt"=now(), points=CASE
 WHEN o.state='ABANDONED' THEN NULL
-WHEN p.bucket::text=CASE WHEN o.runs<=5 THEN '0-5' WHEN o.runs<=10 THEN '6-10' ELSE '11+' END THEN 10 ELSE 0 END
+WHEN p.bucket::text=CASE WHEN o.runs<=5 THEN '0-5' WHEN o.runs<=10 THEN '6-10' ELSE '11+' END THEN 10
+WHEN p.bucket::text='6-10' OR o.runs BETWEEN 6 AND 10 THEN 3 ELSE 0 END
 FROM "Over" o WHERE (p."matchId",p.cycle,p.innings,p."over")=(o."matchId",o.cycle,o.innings,o.number)
 AND o.state IN ('COMPLETE','ABANDONED') AND p."scoredAt" IS NULL
 AND ($1::text IS NULL OR p."matchId"=$1)

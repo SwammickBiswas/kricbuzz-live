@@ -140,7 +140,7 @@ stateDiagram-v2
 
 1. Open a live match and choose **0–5**, **6–10** or **11+** runs for the upcoming over.
 2. The server determines the deadline. Realtime events inform connected viewers when the window opens and locks.
-3. The server rejects late or invalid picks. A correct settled prediction earns **10 points**; an incorrect prediction earns **0 points**.
+3. The server rejects late or invalid picks. An exact settled prediction earns **10 points**, an adjacent bucket earns **3 points**, and a non-adjacent miss earns **0 points**. Accuracy counts exact picks only. Previously settled historical results retain their original points.
 4. Match ID, cycle, innings and over identify the scoring context. Replaying a fixture creates a separate prediction history.
 5. View the result in your profile, match leaderboard and global standings.
 

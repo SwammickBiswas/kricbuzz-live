@@ -83,7 +83,7 @@ export function Pick({ m }: any) {
           <Target />
           Predict the over
         </h3>
-        <span className="points push">+10 pts</span>
+        <span className="points push">Up to 10 pts</span>
       </div>
       <p>
         {open
@@ -92,6 +92,7 @@ export function Pick({ m }: any) {
             ? "Match complete · Predictions closed"
             : "Waiting for the next prediction window"}
       </p>
+      <p className="pick-scoring">Exact: +10 · Adjacent: +3 · Miss: 0</p>
       <div className="options">
         {["LOW", "MEDIUM", "HIGH"].map((a, i) => (
           <button

@@ -16,7 +16,7 @@ const html = `<!doctype html><meta charset=utf-8><meta name="viewport" content="
 <main hidden><section id="pitch"><div class="row"><span id="meta"></span><span id="link">Connecting</span></div><div id="score">Loading score…</div></section>
 <section><h2 id="window">Waiting for an open over</h2>
 <div id="count"></div><div id="bar"><div id="fill"></div></div><div class="row"><button disabled data-pick="LOW">LOW<small>0–5 runs</small></button><button disabled data-pick="MEDIUM">MEDIUM<small>6–10 runs</small></button><button disabled data-pick="HIGH">HIGH<small>11+ runs</small></button></div>
-<div id="result" role="status">Choose once when the buttons turn green. Correct picks earn 10 points.</div><small id="questionError"></small></section>
+<div id="result" role="status">Choose once when the buttons turn green. Exact picks earn 10 points; adjacent picks earn 3.</div><small id="questionError"></small></section>
 <div class="grid"><section><h2>My predictions</h2><div id="stats"></div><div id="history"></div></section><section><h2>Cycle leaderboard</h2><div id="leaders"></div><small id="notice"></small></section></div></main>
 <script defer crossorigin="anonymous" src="https://${domain}/npm/@clerk/ui@1/dist/ui.browser.js"></script>
 <script defer crossorigin="anonymous" data-clerk-publishable-key="${key}" src="https://${domain}/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>

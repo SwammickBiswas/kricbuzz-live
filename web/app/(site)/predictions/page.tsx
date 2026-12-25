@@ -55,6 +55,7 @@ export default function Page() {
   const tabs = [
     "All",
     "Correct",
+    "Partial",
     "Incorrect",
     "Pending",
     ...(rows.some((p) => result(p) === "Void") ? ["Void"] : []),
@@ -67,7 +68,7 @@ export default function Page() {
       "3 consecutive hits in recent history",
       trend.some(
         (_, i) =>
-          i >= 2 && trend.slice(i - 2, i + 1).every((x) => x.p.points! > 0),
+          i >= 2 && trend.slice(i - 2, i + 1).every(x=>x.p.points===10),
       ),
     ],
     ["Half-century", "50 total points", stats?.points >= 50],
